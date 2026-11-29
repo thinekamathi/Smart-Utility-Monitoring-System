@@ -1,0 +1,1412 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Utility Monitor</title>
+
+    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+
+    <style>
+      .complaint-section { max-width: 1100px; }
+      .complaint-form { display: grid; gap: 18px; }
+      .complaint-card {
+        background: #fff; border: 1px solid #e2e8f0; border-radius: 12px;
+        padding: 22px; box-shadow: 0 2px 8px rgba(15,23,42,.04);
+      }
+      .complaint-card h3 { margin: 0 0 16px; color: #1e293b; }
+      .complaint-grid {
+        display: grid;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 16px;
+      }
+      .complaint-grid > div,
+      .complaint-card > label,
+      .file-field {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+      .complaint-form label {
+        font-weight: 600;
+        color: #334155;
+      }
+      .complaint-form input,
+      .complaint-form select,
+      .complaint-form textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 11px 12px;
+        border: 1px solid #cbd5e1;
+        border-radius: 7px;
+        font: inherit;
+        background: #fff;
+      }
+      .complaint-form input[readonly] {
+        background: #f1f5f9;
+        color: #475569;
+      }
+      .complaint-form textarea { resize: vertical; }
+      .complaint-form small,
+      .form-note {
+        color: #64748b;
+        font-size: 13px;
+      }
+      .full-width { grid-column: 1 / -1; }
+      .issue-questions {
+        margin-top: 18px;
+        padding: 16px;
+        background: #f8fafc;
+        border-radius: 8px;
+      }
+      .issue-questions .complaint-grid { margin-top: 12px; }
+      .complaint-actions {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+      }
+      .complaint-actions button {
+        padding: 12px 24px;
+        border: 0;
+        border-radius: 8px;
+        background: #2563eb;
+        color: #fff;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .complaint-actions button:disabled {
+        opacity: .6;
+        cursor: wait;
+      }
+      #complaintFormMessage { margin: 0; }
+
+      @media (max-width: 700px) {
+        .complaint-grid { grid-template-columns: 1fr; }
+        .full-width { grid-column: auto; }
+        .complaint-card { padding: 16px; }
+      }
+
+      .admin-complaint-search {
+    margin: 22px auto;
+    display: flex;
+    justify-content: center;
+    width: 100%;
+}
+
+.admin-complaint-search input {
+    width: 100%;
+    max-width: 600px;
+    box-sizing: border-box;
+    padding: 13px 16px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 15px;
+    outline: none;
+    background: #fff;
+}
+
+.admin-complaint-search input:focus {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+   }
+
+    </style>
+
+    <style>
+        html {
+            visibility: hidden;
+        }
+    </style>
+
+    <script>
+        if (!sessionStorage.getItem("userId")) {
+            window.location.replace("login.html");
+        } else {
+            document.documentElement.style.visibility = "visible";
+        }
+    </script>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+</head>
+
+<body>
+
+<div class="dashboard">
+
+    <!-- Sidebar -->
+    <!-- Sidebar -->
+<aside class="sidebar">
+    <h2>Utility Monitor</h2>
+
+    <nav>
+        <a href="#dashboardPage" class="active">Dashboard</a>
+        <a href="#areasPage">Areas</a>
+        <a href="#reportOutagePage">Report Outage</a>
+        <a href="#maintenancePage">Maintenance</a>
+
+        <a href="#maintenanceTeamsPage">
+            <i class="fas fa-users"></i>
+            <span>Maintenance Teams</span>
+        </a>
+
+        <a href="#trackingPage">
+            <i class="fas fa-chart-line"></i>
+            <span>Tracking</span>
+        </a>
+
+        <a href="#outageReportsPage">Outage Reports</a>
+        <a href="#mapPage">Area Location Map</a>
+    </nav>
+</aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+
+        <div class="account-header">
+            <div>
+                <span>Welcome, </span>
+                <strong id="loggedInUser">User</strong>
+            </div>
+
+            <button type="button" id="logoutBtn">Logout</button>
+        </div>
+
+        <!-- Dashboard Page -->
+        <div class="page active" id="dashboardPage">
+
+            <header>
+                <h1>Dashboard</h1>
+                <p>Welcome to Smart Utility Monitoring System</p>
+            </header>
+
+           
+<!-- USER Dashboard Cards -->
+<section class="summary-cards" id="userSummaryCards">
+
+    <div class="card">
+        <h3>My Total Complaints</h3>
+        <p id="userTotalComplaints">0</p>
+    </div>
+
+    <div class="card">
+        <h3>Pending Complaints</h3>
+        <p id="userPendingComplaints">0</p>
+    </div>
+
+    <div class="card">
+        <h3>Assigned Complaints</h3>
+        <p id="userAssignedComplaints">0</p>
+    </div>
+
+    <div class="card">
+        <h3>In Progress</h3>
+        <p id="userInProgressComplaints">0</p>
+    </div>
+
+    <div class="card">
+        <h3>Resolved Complaints</h3>
+        <p id="userResolvedComplaints">0</p>
+    </div>
+
+</section>
+
+<!-- ADMIN Dashboard Cards -->
+<section class="summary-cards" id="adminSummaryCards">
+
+   
+
+    <div class="card">
+        <h3>Total Complaints</h3>
+        <p id="totalOutages">0</p>
+    </div>
+
+    <div class="card">
+        <h3>Pending Complaints</h3>
+        <p id="pendingOutages">0</p>
+    </div>
+
+    <div class="card">
+        <h3>Assigned Complaints</h3>
+        <p id="assignedOutages">0</p>
+    </div>
+
+    <div class="card">
+        <h3>In Progress</h3>
+        <p id="inProgressOutages">0</p>
+    </div>
+
+    <div class="card">
+        <h3>Resolved Complaints</h3>
+        <p id="resolvedOutages">0</p>
+    </div>
+
+   
+
+</section>
+
+
+            <!-- Dashboard Analytics -->
+            <section class="analytics-section">
+
+                <div class="analytics-header">
+                    <h2>Utility Analytics</h2>
+                    <p>Live overview of reported utility outages</p>
+                </div>
+
+                <div class="analytics-grid">
+
+                    <div class="chart-card">
+                        <h3>Outages by Utility Type</h3>
+                        <canvas id="utilityChart"></canvas>
+                    </div>
+
+                    <div class="chart-card">
+                        <h3>Outage Status Overview</h3>
+                        <canvas id="statusChart"></canvas>
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- Recent Outages -->
+           
+
+        </div>
+
+        <!-- Areas Page -->
+        <div class="page" id="areasPage">
+
+            <section class="area-section">
+
+                <h2>Area Management</h2>
+                <p>Manage and monitor utility service areas.</p>
+
+                <div class="area-form">
+
+                    <h3>Add New Area</h3>
+
+                    <input
+                        type="text"
+                        id="areaName"
+                        placeholder="Enter Area Name"
+                    >
+
+                    <input
+                        type="text"
+                        id="district"
+                        placeholder="Enter District"
+                    >
+
+                    <!-- Utility Availability -->
+                    <div class="utility-availability">
+
+                        <h3>Utility Availability</h3>
+
+                        <label>
+                            <input
+                                type="checkbox"
+                                id="waterAvailable"
+                                checked
+                            >
+                            Water Available
+                        </label>
+
+                        <label>
+                            <input
+                                type="checkbox"
+                                id="electricityAvailable"
+                                checked
+                            >
+                            Electricity Available
+                        </label>
+
+                    </div>
+
+                    <!-- Location Search -->
+                    <div class="location-search-container">
+
+                        <label for="locationSearch">
+                            Search Location
+                        </label>
+
+                        <input
+                            type="text"
+                            id="locationSearch"
+                            placeholder="Search any place, street, landmark or pincode..."
+                            autocomplete="off"
+                        >
+
+                        <div
+                            id="locationSuggestions"
+                            class="location-suggestions"
+                        ></div>
+
+                    </div>
+
+                    <!-- Selected Address -->
+                    <div class="selected-location">
+
+                        <label for="selectedAddress">
+                            Selected Full Address
+                        </label>
+
+                        <textarea
+                            id="selectedAddress"
+                            placeholder="Selected location address will appear here"
+                            readonly
+                            rows="3"
+                        ></textarea>
+
+                    </div>
+
+                    <!-- Coordinates -->
+                    <input type="hidden" id="latitude">
+                    <input type="hidden" id="longitude">
+
+                    <!-- Add Area Button -->
+                    <button
+                        type="button"
+                        id="addAreaBtn"
+                    >
+                        Add Area
+                    </button>
+
+                    <!-- Search Areas -->
+                    <input
+                        type="text"
+                        id="areaSearch"
+                        placeholder="Search saved areas..."
+                    >
+
+                </div>
+
+                <!-- Available Areas Table -->
+                <div class="area-table">
+
+                    <h3>Available Areas</h3>
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Area Name</th>
+                                <th>District</th>
+                                <th>Full Address</th>
+                                <th>Water</th>
+                                <th>Electricity</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="areaTableBody"></tbody>
+                    </table>
+
+                </div>
+
+            </section>
+
+        </div>
+
+        <!-- Report Outage Page -->
+   
+
+
+
+<!-- REPORT OUTAGE PAGE -->
+<div class="page" id="reportOutagePage">
+
+    <div class="page-header">
+        <h2>Report a Utility Complaint</h2>
+        <p>Submit your water or electricity related complaint.</p>
+    </div>
+
+    <form id="outageForm" class="complaint-form">
+
+        <!-- 1. CONTACT DETAILS -->
+         
+<!-- 1. CONTACT DETAILS -->
+<div class="complaint-card">
+
+    <h3>1. Contact Details</h3>
+
+    <div class="complaint-grid contact-details-grid">
+
+        <div class="form-group">
+            <label for="contactName">Full Name *</label>
+            <input type="text"
+                   id="contactName"
+                   name="contactName"
+                   placeholder="Enter your name"
+                   required>
+        </div>
+
+        <div class="form-group">
+            <label for="contactMobile">Mobile Number *</label>
+            <input type="tel"
+                   id="contactMobile"
+                   name="contactMobile"
+                   placeholder="Enter 10-digit mobile number"
+                   pattern="[6-9][0-9]{9}"
+                   maxlength="10"
+                   required>
+        </div>
+
+    </div>
+</div>
+
+
+
+        <!-- 2. COMPLAINT CATEGORY -->
+        <div class="complaint-card">
+
+            <h3>2. Complaint Category</h3>
+
+            <div class="complaint-grid">
+
+                <div class="form-group">
+                    <label for="utilityType">Utility Type *</label>
+
+                    <select id="utilityType"
+                            name="utilityType"
+                            required>
+
+                        <option value="">Select Utility</option>
+                        <option value="Water">Water</option>
+                        <option value="Electricity">Electricity</option>
+
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="issueType">Issue Type *</label>
+
+                    <select id="issueType"
+                            name="issueType"
+                            required
+                            disabled>
+
+                        <option value="">Select Complaint Type</option>
+
+                    </select>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- 3. CONNECTION AND IMPACT DETAILS -->
+        <div class="complaint-card">
+
+            <h3>3. Connection and Impact Details</h3>
+
+            <div class="complaint-grid">
+
+                <div class="form-group">
+                    <label for="complaintScope">
+                        Complaint Affecting *
+                    </label>
+
+                    <select id="complaintScope"
+                            name="complaintScope"
+                            required>
+
+                        <option value="">Select Impact</option>
+                        <option value="Individual House">Individual House</option>
+                        <option value="Multiple Houses">Multiple Houses</option>
+                        <option value="Public Street">Public Street</option>
+
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="consumerNumber" id="consumerNumberLabel">
+                        Consumer Number (Optional)
+                    </label>
+
+                    <input type="text"
+                           id="consumerNumber"
+                           name="consumerNumber"
+                           placeholder="Enter consumer number if available">
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- 4. COMPLAINT LOCATION -->
+         
+
+
+<div class="complaint-card">
+
+    <h3>4. Complaint Location</h3>
+
+    <div class="complaint-grid">
+
+        <!-- 1. Zone / Depot Number -->
+        <div class="form-group">
+            <label for="zoneOrDepot">Zone / Depot Number</label>
+            <input type="text"
+                   id="zoneOrDepot"
+                   name="zoneOrDepot"
+                   placeholder="If known">
+        </div>
+
+        <!-- 2. Nearby Landmark -->
+        <div class="form-group">
+            <label for="landmark">Nearby Landmark</label>
+            <input type="text"
+                   id="landmark"
+                   name="landmark"
+                   placeholder="Enter nearby landmark">
+        </div>
+
+        <!-- 3. Street Name -->
+        <div class="form-group">
+            <label for="streetName">Street Name *</label>
+            <input type="text"
+                   id="streetName"
+                   name="streetName"
+                   placeholder="Enter street name"
+                   required>
+        </div>
+
+        <!-- 4. Door / Building Number -->
+        <div class="form-group">
+            <label for="doorNumber">Door / Building Number</label>
+            <input type="text"
+                   id="doorNumber"
+                   name="doorNumber"
+                   placeholder="Enter door number">
+        </div>
+
+        <!-- 5. PIN Code -->
+        <div class="form-group">
+            <label for="pinCode">PIN Code *</label>
+            <input type="text"
+                   id="pinCode"
+                   name="pinCode"
+                   placeholder="6-digit PIN code"
+                   pattern="[1-9][0-9]{5}"
+                   maxlength="6"
+                   inputmode="numeric"
+                   required>
+        </div>
+
+        <!-- 6. District -->
+        <div class="form-group">
+            <label for="complaintDistrict">District *</label>
+
+            <select id="complaintDistrict"
+                    name="district"
+                    required>
+
+                <option value="">Select District</option>
+                <option value="Ariyalur">Ariyalur</option>
+                <option value="Chengalpattu">Chengalpattu</option>
+                <option value="Chennai">Chennai</option>
+                <option value="Coimbatore">Coimbatore</option>
+                <option value="Cuddalore">Cuddalore</option>
+                <option value="Dharmapuri">Dharmapuri</option>
+                <option value="Dindigul">Dindigul</option>
+                <option value="Erode">Erode</option>
+                <option value="Kallakurichi">Kallakurichi</option>
+                <option value="Kancheepuram">Kancheepuram</option>
+                <option value="Kanniyakumari">Kanniyakumari</option>
+                <option value="Karur">Karur</option>
+                <option value="Krishnagiri">Krishnagiri</option>
+                <option value="Madurai">Madurai</option>
+                <option value="Mayiladuthurai">Mayiladuthurai</option>
+                <option value="Nagapattinam">Nagapattinam</option>
+                <option value="Namakkal">Namakkal</option>
+                <option value="Nilgiris">Nilgiris</option>
+                <option value="Perambalur">Perambalur</option>
+                <option value="Pudukkottai">Pudukkottai</option>
+                <option value="Ramanathapuram">Ramanathapuram</option>
+                <option value="Ranipet">Ranipet</option>
+                <option value="Salem">Salem</option>
+                <option value="Sivaganga">Sivaganga</option>
+                <option value="Tenkasi">Tenkasi</option>
+                <option value="Thanjavur">Thanjavur</option>
+                <option value="Theni">Theni</option>
+                <option value="Thoothukudi">Thoothukudi</option>
+                <option value="Tiruchirappalli">Tiruchirappalli</option>
+                <option value="Tirunelveli">Tirunelveli</option>
+                <option value="Tirupathur">Tirupathur</option>
+                <option value="Tiruppur">Tiruppur</option>
+                <option value="Tiruvallur">Tiruvallur</option>
+                <option value="Tiruvannamalai">Tiruvannamalai</option>
+                <option value="Tiruvarur">Tiruvarur</option>
+                <option value="Vellore">Vellore</option>
+                <option value="Viluppuram">Viluppuram</option>
+                <option value="Virudhunagar">Virudhunagar</option>
+
+            </select>
+        </div>
+
+    </div>
+
+</div>
+
+
+
+        <!-- 5. INCIDENT DETAILS -->
+        <div class="complaint-card">
+
+            <h3>5. Incident Details</h3>
+
+            <div class="complaint-grid">
+
+                <div class="form-group">
+                    <label for="problemSince">
+                        Problem Started On *
+                    </label>
+
+                    <input type="datetime-local"
+                           id="problemSince"
+                           name="problemSince"
+                           required>
+                </div>
+
+                <div class="form-group">
+                    <label for="severity">Severity *</label>
+
+                    <select id="severity"
+                            name="severity"
+                            required>
+
+                        <option value="">Select Severity</option>
+                        <option value="Low">Low</option>
+                        <option value="Medium">Medium</option>
+                        <option value="High">High</option>
+                        <option value="Critical">Critical</option>
+
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="affectedHouseholds">
+                        Number of Affected Houses
+                    </label>
+
+                    <input type="number"
+                           id="affectedHouseholds"
+                           name="affectedHouseholds"
+                           min="1"
+                           placeholder="Enter approximate number">
+                </div>
+
+            </div>
+
+            <div id="issueQuestions" class="issue-questions"></div>
+
+            <div id="electricitySafetyWarning"
+                 class="issue-questions"
+                 style="display:none;">
+
+                <p>
+                    <strong>Safety Warning:</strong>
+                    Do not touch exposed or sparking electrical wires.
+                    Keep away from the location and report it immediately
+                    to the electricity department.
+                </p>
+
+            </div>
+
+        </div>
+
+
+        <!-- 6. DESCRIPTION AND EVIDENCE -->
+        <div class="complaint-card">
+
+            <h3>6. Description and Evidence</h3>
+
+            <div class="form-group">
+                <label for="description">
+                    Detailed Problem Description *
+                </label>
+
+                <textarea id="description"
+                          name="description"
+                          rows="5"
+                          placeholder="Explain the problem clearly..."
+                          required></textarea>
+            </div>
+
+            <div class="form-group">
+                <label for="evidence">
+                    Upload Photo / Video (Optional)
+                </label>
+
+                <input type="file"
+                       id="evidence"
+                       name="evidence"
+                       accept="image/jpeg,image/png,image/webp,video/mp4,video/webm">
+
+                <small>Maximum file size: 10 MB</small>
+            </div>
+
+        </div>
+
+
+        <!-- SUBMIT -->
+        <div class="complaint-actions">
+
+            <button type="submit"
+                    id="submitComplaintBtn">
+                Submit Complaint
+            </button>
+
+            <p id="complaintFormMessage"></p>
+
+        </div>
+
+    </form>
+
+</div>
+
+
+
+        <!-- Maintenance Page -->
+        <div class="page" id="maintenancePage">
+
+            <section class="area-section">
+
+                <h2>Maintenance Management</h2>
+                <p>Schedule and manage utility maintenance activities.</p>
+
+                <div class="area-form">
+
+                    <h3>Schedule Maintenance</h3>
+
+                    <select id="maintenanceArea">
+                        <option value="">Select Area</option>
+                    </select>
+
+                    <select id="maintenanceUtility">
+                        <option value="">Select Utility Type</option>
+                        <option value="Electricity">Electricity</option>
+                        <option value="Water">Water</option>
+                    </select>
+
+                    <input
+                        type="text"
+                        id="maintenanceDescription"
+                        placeholder="Enter maintenance description"
+                    >
+
+                    <label>Start Time</label>
+                    <input type="datetime-local" id="maintenanceStart">
+
+                    <label>End Time</label>
+                    <input type="datetime-local" id="maintenanceEnd">
+
+                    <button id="addMaintenanceBtn">
+                        Schedule Maintenance
+                    </button>
+
+                </div>
+
+                <!-- Maintenance Records -->
+                <div class="area-table">
+
+                    <h3>Maintenance Records</h3>
+
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Area</th>
+                                <th>Utility Type</th>
+                                <th>Description</th>
+                                <th>Start Time</th>
+                                <th>End Time</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="maintenanceTableBody"></tbody>
+                    </table>
+
+                </div>
+
+            </section>
+
+        </div>
+
+       
+       
+        
+<!-- Outage Reports Page -->
+<div class="page" id="outageReportsPage">
+
+    <section class="area-section">
+
+        <h2>Complaint Management</h2>
+        <p>View and manage all customer utility complaints.</p>
+     
+
+                <!-- ADMIN COMPLAINT SUMMARY -->
+        <div class="admin-complaint-summary">
+
+            <div class="admin-summary-card total">
+                <div class="admin-summary-icon">📋</div>
+                <div>
+                    <p>Total Complaints</p>
+                    <h3 id="adminTotalCount">0</h3>
+                </div>
+            </div>
+
+            <div class="admin-summary-card pending">
+                <div class="admin-summary-icon">⏳</div>
+                <div>
+                    <p>Pending</p>
+                    <h3 id="adminPendingCount">0</h3>
+                </div>
+            </div>
+
+            <div class="admin-summary-card assigned">
+                <div class="admin-summary-icon">👥</div>
+                <div>
+                    <p>Assigned</p>
+                    <h3 id="adminAssignedCount">0</h3>
+                </div>
+            </div>
+
+            <div class="admin-summary-card progress">
+                <div class="admin-summary-icon">🔄</div>
+                <div>
+                    <p>In Progress</p>
+                    <h3 id="adminProgressCount">0</h3>
+                </div>
+            </div>
+
+            <div class="admin-summary-card resolved">
+                <div class="admin-summary-icon">✅</div>
+                <div>
+                    <p>Resolved</p>
+                    <h3 id="adminResolvedCount">0</h3>
+                </div>
+            </div>
+
+        </div>
+
+
+        <!-- Complaint Search -->
+          <div class="admin-complaint-search">
+             <input
+             type="text"
+             id="adminComplaintSearch"
+             placeholder="Search by Complaint ID, Customer Name or Mobile Number..."
+             autocomplete="off"
+          >
+
+    </div>
+
+
+
+
+        <!-- Complaint Status Filters -->
+        <div class="complaint-tabs">
+            <button class="complaint-tab active" data-status="All">All</button>
+            <button class="complaint-tab" data-status="Pending">Pending</button>
+            <button class="complaint-tab" data-status="Assigned">Assigned</button>
+            <button class="complaint-tab" data-status="In Progress">In Progress</button>
+            <button class="complaint-tab" data-status="Resolved">Resolved</button>
+        </div>
+
+        <!-- Complaint List -->
+        <div id="adminComplaintList">
+
+            <div class="area-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Complaint ID</th>
+                            <th>Issue</th>
+                            <th>Utility</th>
+                            <th>Severity</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="adminComplaintsTableBody">
+                        <tr>
+                            <td colspan="6">Loading complaints...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+
+        <!-- Separate Complaint Details View -->
+        <div id="adminComplaintDetails" style="display:none;">
+
+            <button type="button" id="backToComplaintsBtn">
+                ← Back to Complaints
+            </button>
+
+            <h2>Complaint Details</h2>
+
+            <div class="complaint-card">
+
+                <h3>Customer Details</h3>
+                <p><strong>Name:</strong> <span id="adminCustomerName">-</span></p>
+                <p><strong>Mobile:</strong> <span id="adminCustomerMobile">-</span></p>
+
+            </div>
+
+            <div class="complaint-card">
+
+                <h3>Complaint Information</h3>
+                <p><strong>Complaint ID:</strong> <span id="adminComplaintCode">-</span></p>
+                <p><strong>Utility:</strong> <span id="adminUtilityType">-</span></p>
+                <p><strong>Issue:</strong> <span id="adminIssueType">-</span></p>
+                <p><strong>Severity:</strong> <span id="adminSeverity">-</span></p>
+                <p><strong>Impact:</strong> <span id="adminComplaintScope">-</span></p>
+                <p><strong>Affected Households:</strong>
+                <span id="trackingAffectedHouseholds">-</span>
+                </p>
+                <p><strong>Status:</strong> <span id="adminComplaintStatus">-</span></p>
+                <p><strong>Description:</strong> <span id="adminDescription">-</span></p>
+
+            </div>
+
+            <div class="complaint-card">
+
+                <h3>Complaint Location</h3>
+                <p><strong>District:</strong> <span id="adminDistrict">-</span></p>
+                <p><strong>PIN Code:</strong> <span id="adminPinCode">-</span></p>
+                <p><strong>Door Number:</strong> <span id="adminDoorNumber">-</span></p>
+                <p><strong>Street:</strong> <span id="adminStreetName">-</span></p>
+                <p><strong>Landmark:</strong> <span id="adminLandmark">-</span></p>
+                <p><strong>Zone / Depot:</strong> <span id="adminZoneOrDepot">-</span></p>
+
+            </div>
+
+            <!-- Assign Team - Pending Complaints Only -->
+            <div class="complaint-card" id="adminAssignmentSection" style="display:none;">
+
+                <h3>Assign Maintenance Team</h3>
+
+                <label for="adminTeamSelect">Select Maintenance Team</label>
+
+                <select id="adminTeamSelect">
+                    <option value="">Select Team</option>
+                </select>
+
+                <button type="button" id="adminAssignBtn">
+                    Assign Work
+                </button>
+
+            </div>
+
+            <div class="complaint-card" id="adminAssignmentInfo" style="display:none;">
+                <h3>Assignment Information</h3>
+                <p id="adminAssignedTeam">-</p>
+            </div>
+
+        </div>
+
+    </section>
+
+</div>
+
+
+
+<!-- MAINTENANCE TEAMS PAGE -->
+<div class="page" id="maintenanceTeamsPage">
+    <section class="area-section">
+
+        <h2>Maintenance Teams</h2>
+        <p>Create and manage Water and Electricity maintenance teams.</p>
+
+        <div class="team-management-card">
+            <h3>Add New Team</h3>
+
+            <form id="maintenanceTeamForm">
+
+                <div class="team-form-grid">
+
+                    <div class="form-group">
+                        <label for="newTeamName">Team Name</label>
+                        <input type="text" id="newTeamName"
+                               placeholder="Water Repair Team" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="newTeamCode">Team Code</label>
+                        <input type="text" id="newTeamCode"
+                               placeholder="WAT001" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="newTeamUtility">Utility Type</label>
+                        <select id="newTeamUtility" required>
+                            <option value="">Select Utility</option>
+                            <option value="Water">Water</option>
+                            <option value="Electricity">Electricity</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="newTeamMobile">Team Mobile Number</label>
+                        <input
+                           type="tel"
+                           id="newTeamMobile"
+                           placeholder="Enter 10-digit mobile number"
+                           maxlength="10"
+                           pattern="[6-9][0-9]{9}"
+                          required
+                              >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="newTeamEmail">Login Email</label>
+                        <input type="email" id="newTeamEmail"
+                               placeholder="waterteam@gmail.com" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="newTeamPassword">Login Password</label>
+                        <input type="password" id="newTeamPassword"
+                               placeholder="Minimum 8 characters"
+                               minlength="8" required>
+                    </div>
+
+                </div>
+
+                <button type="submit" id="createMaintenanceTeamBtn">
+                    Create Team
+                </button>
+
+                <button
+                      type="button"
+                      id="cancelEditMaintenanceTeamBtn"
+                      class="cancel-edit-team-btn"
+                      style="display: none;">
+                      Cancel Edit
+                 </button>
+
+                <p id="maintenanceTeamMessage"></p>
+
+            </form>
+        </div>
+
+        <div class="team-management-card">
+
+            <div class="team-list-heading">
+                <div>
+                    <h3>Existing Teams</h3>
+                    <p>All maintenance teams registered in the system.</p>
+                </div>
+
+                <button type="button" id="refreshMaintenanceTeamsBtn">
+                    Refresh
+                </button>
+            </div>
+
+            <div class="area-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Team Name</th>
+                            <th>Team Code</th>
+                            <th>Utility</th>
+                            <th>Phone Number</th>
+                            <th>Login Email</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="maintenanceTeamsTableBody">
+                        <tr>
+                            <td colspan="5">Loading teams...</td>
+                            <tbody id="maintenanceTeamsTableBody">
+                               <tr>
+                                 <td colspan="7">Loading teams...</td>
+                               </tr>
+                            </tbody>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+
+    </section>
+</div>
+
+
+<!-- TRACKING PAGE -->
+<div class="page" id="trackingPage">
+
+    <section class="area-section">
+
+        <h2>Complaint Tracking</h2>
+        <p>Track your Water and Electricity complaints.</p>
+
+        <!-- Utility Summary Cards -->
+        <div class="tracking-summary-cards">
+
+            <div class="tracking-utility-card"
+                 onclick="showTrackingComplaints('Water')">
+
+                <h3>💧 Water Complaints</h3>
+
+                <div class="tracking-counts">
+                    <div>
+                        <span>Total Complaints</span>
+                        <strong id="waterTotalCount">0</strong>
+                    </div>
+
+                    <div>
+                        <span>Resolved</span>
+                        <strong id="waterResolvedCount">0</strong>
+                    </div>
+
+                    <div>
+                        <span>Pending</span>
+                        <strong id="waterPendingCount">0</strong>
+                    </div>
+                </div>
+
+                <p>View Water Complaints →</p>
+            </div>
+
+            <div class="tracking-utility-card"
+                 onclick="showTrackingComplaints('Electricity')">
+
+                <h3>⚡ Electricity Complaints</h3>
+
+                <div class="tracking-counts">
+                    <div>
+                        <span>Total Complaints</span>
+                        <strong id="electricityTotalCount">0</strong>
+                    </div>
+
+                    <div>
+                        <span>Resolved</span>
+                        <strong id="electricityResolvedCount">0</strong>
+                    </div>
+
+                    <div>
+                        <span>Pending</span>
+                        <strong id="electricityPendingCount">0</strong>
+                    </div>
+                </div>
+
+                <p>View Electricity Complaints →</p>
+            </div>
+
+        </div>
+
+        <!-- Complaint List -->
+        <div id="trackingComplaintList" style="display:none;">
+
+            <h3 id="trackingListTitle">Complaints</h3>
+
+            <div class="area-table">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Complaint ID</th>
+                            <th>Issue Type</th>
+                            <th>Severity</th>
+                            <th>Reported Date</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="trackingComplaintsTableBody">
+                        <tr>
+                            <td colspan="6">Select a utility to view complaints.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div>
+
+        <!-- Separate Complaint Details -->
+        <div id="trackingComplaintDetails" style="display:none;">
+
+            <button type="button" id="backToTrackingListBtn">
+                ← Back to Complaints
+            </button>
+
+            <h2>Complaint Details</h2>
+
+            <!-- Customer Details -->
+            <div class="complaint-card">
+                <h3>Customer Details</h3>
+
+                <p><strong>Name:</strong>
+                    <span id="trackingCustomerName">-</span>
+                </p>
+
+                <p><strong>Mobile:</strong>
+                    <span id="trackingCustomerMobile">-</span>
+                </p>
+            </div>
+
+            <!-- Complaint Information -->
+            <div class="complaint-card">
+                <h3>Complaint Information</h3>
+
+                <p><strong>Complaint ID:</strong>
+                    <span id="trackingComplaintCode">-</span>
+                </p>
+
+                <p><strong>Utility:</strong>
+                    <span id="trackingUtilityType">-</span>
+                </p>
+
+                <p><strong>Issue:</strong>
+                    <span id="trackingIssueType">-</span>
+                </p>
+
+                <p><strong>Severity:</strong>
+                    <span id="trackingSeverity">-</span>
+                </p>
+
+                <p><strong>Impact:</strong>
+                    <span id="trackingComplaintScope">-</span>
+                </p>
+
+                <p><strong>Status:</strong>
+                    <span id="trackingComplaintStatus">-</span>
+                </p>
+
+                <p><strong>Description:</strong>
+                    <span id="trackingDescription">-</span>
+                </p>
+            </div>
+
+            <!-- Complaint Location -->
+            <div class="complaint-card">
+                <h3>Complaint Location</h3>
+
+                <p><strong>District:</strong>
+                    <span id="trackingDistrict">-</span>
+                </p>
+
+                <p><strong>PIN Code:</strong>
+                    <span id="trackingPinCode">-</span>
+                </p>
+
+                <p><strong>Door Number:</strong>
+                    <span id="trackingDoorNumber">-</span>
+                </p>
+
+                <p><strong>Street:</strong>
+                    <span id="trackingStreetName">-</span>
+                </p>
+
+                <p><strong>Landmark:</strong>
+                    <span id="trackingLandmark">-</span>
+                </p>
+
+                <p><strong>Zone / Depot:</strong>
+                    <span id="trackingZoneOrDepot">-</span>
+                </p>
+            </div>
+
+            <!-- Assigned Team -->
+            <div class="complaint-card"
+                 id="trackingTeamSection"
+                 style="display:none;">
+
+                <h3>Assigned Maintenance Team</h3>
+
+                <p><strong>Team Name:</strong>
+                    <span id="trackingTeamName">-</span>
+                </p>
+
+                <p><strong>Team Code:</strong>
+                    <span id="trackingTeamCode">-</span>
+                </p>
+
+                <p><strong>Utility:</strong>
+                    <span id="trackingTeamUtility">-</span>
+                </p>
+
+                <p><strong>Team Contact Number:</strong>
+                    <span id="trackingTeamPhone">-</span>
+                </p>
+            </div>
+
+            <!-- Resolution Details -->
+            <div class="complaint-card"
+                 id="trackingResolutionSection"
+                 style="display:none;">
+
+                <h3>Resolution Details</h3>
+
+                <p><strong>Resolution Description:</strong></p>
+                <p id="trackingResolutionDescription">-</p>
+
+                <p><strong>Resolution Proof:</strong></p>
+                <img id="trackingResolutionProof"
+                     src=""
+                     alt="Resolution Proof"
+                     style="display:none; max-width:100%; max-height:350px; border-radius:8px;">
+            </div>
+
+        </div>
+
+        <p id="trackingMessage"></p>
+
+    </section>
+
+</div>
+
+
+
+        <!-- Map Page -->
+        <div class="page" id="mapPage">
+
+            <section class="area-section">
+
+                <h2>Area Location Map</h2>
+                <p>View all registered utility areas on the map.</p>
+
+                <div class="area-table">
+
+                    <div
+                        id="map"
+                        style="height: 450px; width: 100%; border-radius: 10px;"
+                    ></div>
+
+                </div>
+
+            </section>
+
+        </div>
+
+    </main>
+
+</div>
+
+<script src="dashboard-auth.js"></script>
+<script src="script.js"></script>
+<script src="admin.js"></script>
+<script src="maintenance-teams.js"></script>
+<script src="tracking.js"></script>
+
+
+</body>
+</html>

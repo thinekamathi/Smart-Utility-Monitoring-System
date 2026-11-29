@@ -1,0 +1,305 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard | Utility Monitor</title>
+    <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+
+<div class="admin-layout">
+
+    <aside class="admin-sidebar">
+        <div class="brand">
+            <div class="brand-icon">U</div>
+            <div>
+                <h2>Utility Monitor</h2>
+                <span>Administration</span>
+            </div>
+        </div>
+
+        <div class="admin-profile">
+            <div class="profile-avatar">A</div>
+            <div>
+                <strong id="adminName">Administrator</strong>
+                <span>Admin</span>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <button class="nav-link active" data-page="dashboardPage">
+                <span>▦</span> Dashboard
+            </button>
+            <button class="nav-link" data-page="complaintsPage">
+                <span>▤</span> Complaints
+            </button>
+            <button class="nav-link" data-page="teamsPage">
+                <span>♙</span> Maintenance Teams
+            </button>
+        </nav>
+
+        <button class="logout-button" id="logoutBtn">↪ Logout</button>
+    </aside>
+
+    <main class="admin-main">
+
+        <header class="topbar">
+            <div>
+                <h1 id="pageHeading">Dashboard</h1>
+                <p>Smart Utility Outage Reporting and Resolution System</p>
+            </div>
+            <div class="admin-top-user">
+                <span class="status-dot"></span>
+                <span>Administrator</span>
+            </div>
+        </header>
+
+        <!-- DASHBOARD -->
+        <section class="admin-page active" id="dashboardPage">
+
+            <div class="welcome-section">
+                <div>
+                    <h2>Welcome, <span id="welcomeAdminName">Admin</span></h2>
+                    <p>Monitor complaints and manage maintenance operations.</p>
+                </div>
+                <button class="primary-button" id="dashboardComplaintsBtn">
+                    View Complaints
+                </button>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <span class="stat-label">Total Complaints</span>
+                    <strong id="totalCount">0</strong>
+                    <span class="stat-description">All reported complaints</span>
+                </div>
+
+                <div class="stat-card pending-card">
+                    <span class="stat-label">Pending</span>
+                    <strong id="pendingCount">0</strong>
+                    <span class="stat-description">Awaiting assignment</span>
+                </div>
+
+                <div class="stat-card assigned-card">
+                    <span class="stat-label">Assigned</span>
+                    <strong id="assignedCount">0</strong>
+                    <span class="stat-description">Team assigned</span>
+                </div>
+
+                <div class="stat-card progress-card">
+                    <span class="stat-label">In Progress</span>
+                    <strong id="progressCount">0</strong>
+                    <span class="stat-description">Work currently ongoing</span>
+                </div>
+
+                <div class="stat-card resolved-card">
+                    <span class="stat-label">Resolved</span>
+                    <strong id="resolvedCount">0</strong>
+                    <span class="stat-description">Completed complaints</span>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-heading">
+                    <div>
+                        <h3>Recent Complaints</h3>
+                        <p>Latest complaints reported by users.</p>
+                    </div>
+                    <button class="text-button" id="recentViewAllBtn">View all</button>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Complaint ID</th>
+                                <th>Issue</th>
+                                <th>Utility</th>
+                                <th>Severity</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentComplaintsBody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- COMPLAINT MANAGEMENT -->
+        <section class="admin-page" id="complaintsPage">
+
+            <div class="section-intro">
+                <div>
+                    <h2>Complaint Management</h2>
+                    <p>Review complaints and assign maintenance teams.</p>
+                </div>
+                <button class="secondary-button" id="refreshComplaintsBtn">
+                    ↻ Refresh
+                </button>
+            </div>
+
+            <div id="complaintListView">
+
+                <div class="filter-bar">
+                    <div class="filter-tabs" id="complaintFilterTabs">
+                        <button class="filter-tab active" data-status="All">All</button>
+                        <button class="filter-tab" data-status="Pending">Pending</button>
+                        <button class="filter-tab" data-status="Assigned">Assigned</button>
+                        <button class="filter-tab" data-status="In Progress">In Progress</button>
+                        <button class="filter-tab" data-status="Resolved">Resolved</button>
+                    </div>
+
+                    <input
+                        type="search"
+                        id="complaintSearch"
+                        placeholder="Search complaint ID or issue..."
+                    >
+                </div>
+
+                <div class="panel">
+                    <div class="table-wrapper">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Complaint ID</th>
+                                    <th>Issue</th>
+                                    <th>Utility</th>
+                                    <th>Severity</th>
+                                    <th>Reported Date</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="complaintsTableBody"></tbody>
+                        </table>
+                    </div>
+                    <div class="empty-state" id="complaintsEmpty" hidden>
+                        No complaints found.
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- SEPARATE DETAILS VIEW -->
+            <div id="complaintDetailsView" hidden>
+
+                <div class="details-toolbar">
+                    <button class="back-button" id="backToComplaintsBtn">
+                        ← Back to Complaints
+                    </button>
+                    <span id="detailsStatus" class="status-badge">Pending</span>
+                </div>
+
+                <div id="complaintDetailsContent"></div>
+
+                <div class="panel assignment-panel" id="assignmentPanel" hidden>
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Assign Maintenance Team</h3>
+                            <p>Select the appropriate team for this complaint.</p>
+                        </div>
+                    </div>
+
+                    <form id="assignmentForm">
+                        <label for="maintenanceTeamSelect">Maintenance Team</label>
+                        <select id="maintenanceTeamSelect" required>
+                            <option value="">Select a team</option>
+                        </select>
+
+                        <button class="primary-button" type="submit" id="assignWorkBtn">
+                            Assign Work
+                        </button>
+                    </form>
+
+                    <p id="assignmentMessage" class="form-message"></p>
+                </div>
+
+                <div class="panel" id="assignmentInfoPanel" hidden>
+                    <h3>Assignment Information</h3>
+                    <div id="assignmentInfo"></div>
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- MAINTENANCE TEAM MANAGEMENT -->
+        <section class="admin-page" id="teamsPage">
+
+            <div class="section-intro">
+                <div>
+                    <h2>Maintenance Teams</h2>
+                    <p>Create and manage Water and Electricity maintenance teams.</p>
+                </div>
+            </div>
+
+            <div class="team-layout">
+
+                <div class="panel">
+                    <h3>Create Maintenance Team</h3>
+                    <p class="panel-description">Add a team that can receive complaint assignments.</p>
+
+                    <form id="teamForm">
+
+                        <label for="teamName">Team Name</label>
+                        <input
+                            type="text"
+                            id="teamName"
+                            placeholder="Example: Water Team A"
+                            required
+                            maxlength="100"
+                        >
+
+                        <label for="teamCode">Team Code</label>
+                        <input
+                            type="text"
+                            id="teamCode"
+                            placeholder="Example: WAT-A01"
+                            required
+                            maxlength="30"
+                        >
+
+                        <label for="teamUtilityType">Utility Type</label>
+                        <select id="teamUtilityType" required>
+                            <option value="">Select utility</option>
+                            <option value="Water">Water</option>
+                            <option value="Electricity">Electricity</option>
+                        </select>
+
+                        <button type="submit" class="primary-button" id="createTeamBtn">
+                            Create Team
+                        </button>
+
+                        <p id="teamFormMessage" class="form-message"></p>
+
+                    </form>
+                </div>
+
+                <div class="panel">
+                    <div class="panel-heading">
+                        <div>
+                            <h3>Registered Teams</h3>
+                            <p>Available maintenance teams.</p>
+                        </div>
+                        <button class="text-button" id="refreshTeamsBtn">Refresh</button>
+                    </div>
+
+                    <div id="teamsList" class="teams-list"></div>
+                </div>
+
+            </div>
+
+        </section>
+
+        <div id="adminGlobalMessage" class="global-message" role="alert"></div>
+
+    </main>
+</div>
+
+<script src="admin.js"></script>
+</body>
+</html>

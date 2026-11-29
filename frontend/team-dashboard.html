@@ -1,0 +1,176 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Maintenance Team Dashboard</title>
+
+    <link rel="stylesheet" href="team-dashboard.css">
+</head>
+
+<body>
+
+    <header class="topbar">
+        <div>
+            <h2>Maintenance Team Dashboard</h2>
+            <p id="teamWelcome">Loading team details...</p>
+        </div>
+
+        <button id="teamLogoutBtn" class="logout-btn">Logout</button>
+    </header>
+
+    <main class="dashboard-container">
+
+        <section class="summary-grid">
+
+            <div class="summary-card">
+                <h3>Total Assigned</h3>
+                <p id="totalAssigned">0</p>
+            </div>
+
+            <div class="summary-card">
+                <h3>Assigned</h3>
+                <p id="assignedCount">0</p>
+            </div>
+
+            <div class="summary-card">
+                <h3>In Progress</h3>
+                <p id="progressCount">0</p>
+            </div>
+
+            <div class="summary-card">
+                <h3>Resolved</h3>
+                <p id="resolvedCount">0</p>
+            </div>
+
+        </section>
+
+        <section class="complaints-section">
+
+            <div class="section-heading">
+                <div>
+                    <h2>My Assigned Complaints</h2>
+                    <p>Complaints assigned to your maintenance team</p>
+                </div>
+
+                <button id="refreshComplaintsBtn" class="refresh-btn">
+                    Refresh
+                </button>
+            </div>
+
+            <div class="filter-row">
+                <label for="complaintFilter">Filter:</label>
+
+                <select id="complaintFilter">
+                    <option value="All">All Complaints</option>
+                    <option value="Assigned">Assigned</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Resolved">Resolved</option>
+                </select>
+            </div>
+
+            <div id="teamMessage" class="message"></div>
+
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Complaint ID</th>
+                            <th>Issue</th>
+                            <th>Utility</th>
+                            <th>Severity</th>
+                            <th>Reported Date</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="teamComplaintsTableBody">
+                        <tr>
+                            <td colspan="7">Loading complaints...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </section>
+
+        <section id="teamComplaintDetails" class="details-section" hidden>
+
+            <div class="details-heading">
+                <h2>Complaint Details</h2>
+                <button id="backToComplaintsBtn" class="back-btn">
+                    Back to Complaints
+                </button>
+            </div>
+
+            <div id="complaintDetailsContent"></div>
+
+            <div id="teamStatusSection" class="action-card" hidden>
+                <h3>Update Complaint Status</h3>
+
+                <p>Start working on this complaint.</p>
+
+                <button id="startWorkBtn" class="primary-btn">
+                    Start Work - In Progress
+                </button>
+            </div>
+
+            <div id="resolutionSection" class="action-card" hidden>
+                <h3>Submit Resolution Details</h3>
+
+                <form id="resolutionForm">
+
+                    <div class="form-group">
+                        <label for="resolutionDescription">
+                            Work Completed Description
+                        </label>
+
+                        <textarea
+                            id="resolutionDescription"
+                            rows="5"
+                            placeholder="Describe the repair or maintenance work completed"
+                            required
+                        ></textarea>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="resolutionProof">
+                            Upload Proof Photo
+                        </label>
+
+                        <input
+                            type="file"
+                            id="resolutionProof"
+                            accept="image/jpeg,image/png,image/webp"
+                            required
+                        >
+
+                        <small>JPG, PNG or WEBP. Maximum size: 10 MB.</small>
+                    </div>
+
+                    <button
+                        type="submit"
+                        id="resolveComplaintBtn"
+                        class="primary-btn"
+                    >
+                        Submit Resolution
+                    </button>
+
+                </form>
+            </div>
+
+            <div id="resolvedDetailsSection" class="action-card" hidden>
+                <h3>Resolution Submitted</h3>
+                <div id="resolvedDetailsContent"></div>
+            </div>
+
+        </section>
+
+    </main>
+
+    <script src="team-dashboard.js"></script>
+
+</body>
+</html>
